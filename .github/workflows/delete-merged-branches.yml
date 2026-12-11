@@ -32,6 +32,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          branch_is_absent() {
+            local refs
+            refs=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$encoded") || return 1
+            # Matching refs may include other branches with the same prefix.
+            jq -e --arg ref "refs/heads/$branch" \
+              'type == "array" and all(.[]; .ref != $ref)' <<< "$refs" >/dev/null
+          }
           default_branch=$(gh api "repos/$GH_REPO" --jq '.default_branch')
           branches=$(gh api --paginate --slurp "repos/$GH_REPO/branches?per_page=100" | jq 'add // []')
           open_prs=$(gh api --paginate --slurp "repos/$GH_REPO/pulls?state=open&per_page=100" | jq 'add // []')
@@ -53,10 +60,19 @@ jobs:
             sha=$(jq -r '.sha' <<< "$candidate")
             encoded=$(jq -rn --arg branch "$branch" '$branch | @uri')
             # Recheck immediately before deletion in case the branch advanced.
-            current=$(gh api "repos/$GH_REPO/branches/$encoded")
+            if ! current=$(gh api "repos/$GH_REPO/branches/$encoded"); then
+              branch_is_absent || exit 1
+              printf 'Skipped already deleted branch: %s\n' "$branch" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             if ! jq -e --arg sha "$sha" '.protected == false and .commit.sha == $sha' <<< "$current" >/dev/null; then
               continue
             fi
-            gh api --method DELETE "repos/$GH_REPO/git/refs/heads/$encoded"
+            if ! gh api --method DELETE "repos/$GH_REPO/git/refs/heads/$encoded"; then
+              # A manual deletion can also race with the check above.
+              branch_is_absent || exit 1
+              printf 'Skipped already deleted branch: %s\n' "$branch" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             printf 'Deleted merged branch: %s\n' "$branch" >> "$GITHUB_STEP_SUMMARY"
           done <<< "$candidates"
