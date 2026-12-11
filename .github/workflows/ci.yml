@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Test release version selection
+      - name: Test workflow scripts
         run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py' -v
       - uses: actions/setup-go@v7
         with:
