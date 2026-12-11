@@ -8,16 +8,31 @@ interactive terminal; publishing and installation change GitHub or the local sys
 ### GitHub Actions (recommended)
 
 1. Open [Build and Release](https://github.com/cotta-dev/retri/actions/workflows/release.yml).
-2. Click **Run workflow**, select **main**, and enter a new version such as `v1.2.3`.
+2. Click **Run workflow**, select **main**, and choose **patch**, **minor**, or **major**
+   for **bump**.
 3. Run the workflow. Vet, race-enabled tests, lint and both `.deb` builds must pass
    before the tag is pushed and the release is published with generated notes.
 
-Manual production versions must be `vMAJOR.MINOR.PATCH`. The workflow uses the
-commit selected at dispatch time, even if main changes during the build.
+The workflow finds the highest numeric `vMAJOR.MINOR.PATCH` Git tag across the
+repository, including tags without a published release. Prerelease tags and other
+formats are ignored. For example, from `v1.2.3`:
+
+| bump | Next version |
+| --- | --- |
+| `patch` (Z) | `v1.2.4` |
+| `minor` (Y) | `v1.3.0` |
+| `major` (X) | `v2.0.0` |
+
+If no matching tag exists, the base is `v0.0.0`. Selection happens inside the
+serialized release job, so a queued run sees tags published by the previous run.
+The workflow uses the commit selected at dispatch time, even if main changes
+during the build.
 Existing releases and tags pointing to another commit are rejected; tags are never overwritten.
 If publishing fails after pushing the tag but before creating the release, rerun
-that original workflow run to retry with the same commit. Existing releases need
-manual inspection before recovery.
+that original workflow run to retry with the same commit and version. An annotated
+tag records the workflow run ID for this recovery. Before the tag is pushed, a rerun
+recalculates the version from the tags available at that time. Existing releases
+need manual inspection before recovery.
 
 ### Local tag push (still supported)
 
@@ -63,8 +78,8 @@ whose version is `dev` skip the normal daily check.
 
 ## Manual Build (for testing before release)
 
-Run "Build and Release" with **version left empty**. Download the development
-`.deb` files from the run’s **Artifacts** section (retained for 3 days).
+Run "Build and Release" with **bump** set to **development** (the default).
+Download the development `.deb` files from the run’s **Artifacts** section (retained for 3 days).
 No tag or release is created.
 
 ## Local .deb Build (for completion testing)
