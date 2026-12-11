@@ -43,5 +43,6 @@ Tag push (`v*`) triggers GoReleaser via GitHub Actions → publishes `.deb` (amd
 - **Always branch before pushing** — never push directly to `main`
 - **One feature per branch** — keep features isolated (e.g., `feat/xxx`, `fix/xxx`, `chore/xxx`)
 - Merge via PR on GitHub
+- Never include execution-environment hostnames in PR titles, descriptions, or comments; use a neutral environment label instead.
 - **No interactive confirmation needed** — create branch, implement, and push without asking
 - **Security checks are mandatory** — verify for security issues before making changes, before committing, and before pushing
