@@ -3,7 +3,7 @@ module github.com/cotta-dev/retri
 go 1.27.4
 
 require (
-	github.com/creack/pty v1.1.24
+	github.com/creack/pty v1.1.25
 	github.com/jessevdk/go-flags v1.6.1
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
